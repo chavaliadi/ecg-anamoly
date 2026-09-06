@@ -4,8 +4,8 @@ ASSUMPTIONS FOR PHASE 1:
 1. Signal format is single-lead time series (one value per sample).
 2. CSV files may be headerless (pure numeric column) or contain a header row.
 3. Common voltage column names: 'voltage', 'ecg', 'val', 'signal', 'lead_ii', 'mlii'.
-4. If a 2-column CSV (e.g. time, voltage) is supplied without an explicit column name,
-   the voltage column is heuristically selected (or column index 1 is used).
+4. Multi-column CSVs without a unique recognized ECG voltage header require an explicit
+   column name or integer index to prevent silent column guessing.
 5. Production-grade multi-format sniffing is deferred to later phases.
 """
 
@@ -44,14 +44,14 @@ def load_signal_from_array(signal: Union[np.ndarray, list, tuple]) -> np.ndarray
 
 def load_signal_from_csv(
     filepath_or_buffer: Union[str, Path, TextIO],
-    column: Optional[str] = None,
+    column: Optional[Union[str, int]] = None,
     delimiter: str = ",",
 ) -> np.ndarray:
     """Loads a single-channel 1D ECG signal from a CSV file or file-like buffer.
 
     Args:
         filepath_or_buffer: Path to the CSV file or an open text stream.
-        column: Optional specific column name to extract.
+        column: Optional column name (str) or zero-based column index (int) to extract.
         delimiter: CSV delimiter character (default: ',').
 
     Returns:
@@ -59,8 +59,12 @@ def load_signal_from_csv(
 
     Raises:
         FileNotFoundError: If the file does not exist.
-        ValueError: If the CSV is empty, malformed, or specified column is missing.
+        TypeError: If column is neither str, int, nor None.
+        ValueError: If the CSV is empty, malformed, column is ambiguous, or specified column is missing/out-of-bounds.
     """
+    if isinstance(column, bool):
+        raise TypeError(f"column must be str, int, or None, got bool")
+
     if isinstance(filepath_or_buffer, (str, Path)):
         path = Path(filepath_or_buffer)
         if not path.is_file():
@@ -80,6 +84,7 @@ def load_signal_from_csv(
 
     first_line = lines[0]
     tokens = [t.strip() for t in first_line.split(delimiter)]
+    num_cols = len(tokens)
 
     # Check if first line is a header (contains non-numeric tokens)
     has_header = False
@@ -96,35 +101,62 @@ def load_signal_from_csv(
         if not data_lines:
             raise ValueError("CSV contains header but no numeric data rows.")
 
-        target_col_idx = 0
         if column is not None:
-            col_lower = column.lower()
-            if col_lower not in headers:
-                raise ValueError(
-                    f"Requested column '{column}' not found in CSV headers: {tokens}"
+            if isinstance(column, int):
+                if column < 0 or column >= num_cols:
+                    raise ValueError(
+                        f"Column index {column} is out of bounds for CSV with {num_cols} columns."
+                    )
+                target_col_idx = column
+            elif isinstance(column, str):
+                col_lower = column.lower()
+                if col_lower not in headers:
+                    raise ValueError(
+                        f"Requested column '{column}' not found in CSV headers: {tokens}"
+                    )
+                target_col_idx = headers.index(col_lower)
+            else:
+                raise TypeError(
+                    f"column must be str, int, or None, got {type(column).__name__}"
                 )
-            target_col_idx = headers.index(col_lower)
         else:
-            # Heuristically look for known column names
-            matched = False
-            for known in KNOWN_VOLTAGE_COLUMNS:
-                if known in headers:
-                    target_col_idx = headers.index(known)
-                    matched = True
-                    break
-            if not matched and len(headers) == 2:
-                # Common case: (time, voltage) -> select second column
-                target_col_idx = 1
+            if num_cols == 1:
+                target_col_idx = 0
+            else:
+                matches = [i for i, h in enumerate(headers) if h in KNOWN_VOLTAGE_COLUMNS]
+                if len(matches) == 1:
+                    target_col_idx = matches[0]
+                else:
+                    raise ValueError(
+                        f"Ambiguous multi-column CSV: could not automatically identify a unique ECG voltage column. "
+                        f"Found headers: {tokens}. Please specify the target column by name (str) or index (int)."
+                    )
     else:
         # Headerless CSV
         data_lines = lines
-        target_col_idx = 0
         if column is not None:
-            raise ValueError(
-                f"Column name '{column}' specified but CSV has no header."
-            )
-        if len(tokens) == 2:
-            target_col_idx = 1
+            if isinstance(column, int):
+                if column < 0 or column >= num_cols:
+                    raise ValueError(
+                        f"Column index {column} is out of bounds for CSV with {num_cols} columns."
+                    )
+                target_col_idx = column
+            elif isinstance(column, str):
+                raise ValueError(
+                    f"Column name '{column}' specified but CSV has no header. Use an integer column index instead."
+                )
+            else:
+                raise TypeError(
+                    f"column must be str, int, or None, got {type(column).__name__}"
+                )
+        else:
+            if num_cols == 1:
+                target_col_idx = 0
+            else:
+                raise ValueError(
+                    f"Ambiguous multi-column headerless CSV with {num_cols} columns. "
+                    f"Please specify the target column by integer index (e.g., column=0)."
+                )
 
     values = []
     for line_idx, line in enumerate(data_lines, start=2 if has_header else 1):

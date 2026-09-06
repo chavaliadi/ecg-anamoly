@@ -1,10 +1,10 @@
 # ECG Anomaly Detection
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![Tests](https://img.shields.io/badge/tests-passing-brightgreen.svg)]()
+[![Tests](https://img.shields.io/badge/tests-47%20passing-brightgreen.svg)]()
 [![Status](https://img.shields.io/badge/phase-1%20foundation-orange.svg)]()
 
-An end-to-end ECG signal processing and anomaly detection research prototype combining Digital Signal Processing (DSP), feature engineering, machine learning, and interactive visualization.
+An end-to-end ECG signal processing and anomaly detection research prototype being developed in phases. The project combines Digital Signal Processing (DSP), feature engineering, machine learning, and interactive visualization.
 
 ---
 
@@ -18,13 +18,14 @@ An end-to-end ECG signal processing and anomaly detection research prototype com
 
 Most applied machine learning projects on physiological data operate on pre-extracted tabular CSVs, skipping the most critical phase of biomedical engineering: **the Digital Signal Processing (DSP) pipeline**.
 
-This system implements the complete cardiac cycle pipeline:
-$$\text{Raw ECG} \longrightarrow \text{Filtering} \longrightarrow \text{R-Peak Detection} \longrightarrow \text{Beat Segmentation} \longrightarrow \text{Feature Extraction} \longrightarrow \text{ML Classification} \longrightarrow \text{Interactive Visualization}$$
+The system is being engineered around the following intended end-to-end pipeline:
 
-Key design highlights:
+$$\text{Raw ECG} \longrightarrow \text{Signal Preprocessing} \longrightarrow \text{R-Peak Detection} \longrightarrow \text{Beat Segmentation} \longrightarrow \text{Feature Extraction} \longrightarrow \text{ML Classification} \longrightarrow \text{Interactive Visualization}$$
+
+Key architectural principles:
 * **Single Source of Truth (`ecg_pipeline`):** Core signal processing and feature calculation logic is centralized in a shared Python package used identically by both Google Colab (training) and FastAPI (serving).
-* **Leakage-Free Evaluation:** Avoids naive random beat splitting by enforcing an inter-patient (record-independent) protocol on the MIT-BIH Arrhythmia Dataset.
-* **Classical ML First:** Prioritizes interpretable, low-latency tree-based models before exploring deep learning.
+* **Leakage-Aware Evaluation:** Designed around record- and patient-independent evaluation principles to prevent information leakage from naive random beat splitting, with protocols validated empirically during dataset exploration.
+* **Classical ML First:** Prioritizes interpretable, lightweight classical ML models (such as Random Forest) as baseline candidates before exploring complex deep learning.
 * **Stateless & Lightweight:** Simple REST API and modern React visualizer without unnecessary infrastructure.
 
 ---
@@ -38,7 +39,7 @@ The project intentionally separates the heavy research environment from the ligh
 │              GOOGLE COLAB (Research & Heavy Training)                   │
 │  PhysioNet MIT-BIH ──► ecg_pipeline ──► Inter-Patient Split ──► Export │
 └────────────────────────────────────┬────────────────────────────────────┘
-                                     │ Artifacts (< 5 MB)
+                                     │ Serialized Model Artifacts
                                      ▼
 ┌─────────────────────────────────────────────────────────────────────────┐
 │           LOCAL REPOSITORY (Serving, Testing & Visualization)           │
@@ -73,7 +74,7 @@ ecg-anomaly-detection/
 │   └── notebooks/                     # Exploratory & training notebooks
 │
 ├── backend/                           # FastAPI inference service
-│   └── models/                        # Serialized model artifacts (< 5 MB)
+│   └── models/                        # Serialized model artifacts
 │
 ├── frontend/                          # React + Vite visualizer dashboard
 ├── samples/                           # Standalone sample recordings for demo
@@ -123,15 +124,34 @@ pytest
 
 ---
 
-## 5. Current Implementation Phase
+## 5. Implementation Roadmap & Current Status
 
 | Phase | Description | Status |
 |---|---|---|
-| **Phase 1: Project Foundation** | Repository structure, shared package setup, generic validation, abstract research interfaces, test suite, and documentation. | **COMPLETE** |
-| **Phase 2: Dataset Exploration** | MIT-BIH data inspection, label distribution analysis, and inter-patient split definition in Google Colab. | *Next* |
-| **Phase 3: DSP Implementation** | Zero-phase bandpass filtering and R-peak detection benchmarking. | *Pending* |
-| **Phase 4: Feature Engineering** | Candidate feature extraction, correlation analysis, and feature schema locking. | *Pending* |
-| **Phase 5: Baseline ML Training** | Random forest training, inter-patient benchmark, and artifact export. | *Pending* |
-| **Phase 6: Backend Service** | FastAPI endpoints (`/analyze`, `/health`) and artifact schema verification. | *Pending* |
-| **Phase 7: Frontend Visualizer** | React waveform viewer with anomaly highlighting and feature explanations. | *Pending* |
-| **Phase 8: End-to-End Verification** | Integration tests, latency benchmarks, and final documentation. | *Pending* |
+| **Phase 1: Project Foundation** | Repository structure, installable `ecg_pipeline` package, generic validation, safe CSV/array ingestion, abstract research interfaces, automated test suite, and documentation. | **COMPLETE** |
+| **Phase 2: Dataset Exploration** | MIT-BIH dataset inspection, annotation and label exploration, dataset structure analysis, and evaluation protocol validation. | *Next* |
+| **Phase 3: DSP Preprocessing & Peak Detection** | Signal preprocessing, filter response evaluation, candidate R-peak detector benchmarking, and beat segmentation validation. | *Pending* |
+| **Phase 4: Feature Engineering** | Candidate feature extraction (temporal, morphological, spectral), feature correlation analysis, and feature schema locking. | *Pending* |
+| **Phase 5: Baseline Classical ML** | Baseline classical ML training, inter-patient benchmark evaluation, and artifact export. | *Pending* |
+| **Phase 6: Backend Service** | Stateless FastAPI endpoints (`/analyze`, `/health`) with startup artifact schema verification. | *Pending* |
+| **Phase 7: Frontend Visualizer** | React waveform viewer with detected anomaly highlighting and feature explanations. | *Pending* |
+| **Phase 8: End-to-End Verification** | System integration testing, latency verification, and final documentation. | *Pending* |
+
+### Current Status Summary
+
+* **Currently Implemented (Phase 1):**
+  * Core repository skeleton with clear environment boundaries
+  * Installable `ecg_pipeline` package (`pyproject.toml`)
+  * Generic signal and sampling rate validation (`ecg_pipeline.utils.validation`)
+  * Safe, unambiguous CSV and array ingestion (`ecg_pipeline.utils.io`)
+  * Abstract research interfaces (`BaseRPeakDetector`, `BaseFeatureExtractor`)
+  * 47 unit and contract tests with 100% pass rate
+  * System architecture and research-boundary documentation (`docs/`)
+
+* **Deferred to Future Phases (Not Yet Implemented):**
+  * Concrete ECG digital filtering algorithms
+  * Concrete R-peak detection algorithms
+  * Beat segmentation and feature calculation algorithms
+  * Model training and evaluation scripts
+  * FastAPI prediction endpoints
+  * React dashboard components
