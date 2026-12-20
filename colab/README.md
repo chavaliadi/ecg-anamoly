@@ -35,7 +35,7 @@ To ensure the training notebook uses the exact same signal processing code as th
 
 ```bash
 # In Colab notebook setup cell:
-!git clone https://github.com/<your-username>/ecg-anomaly-detection.git
-%cd ecg-anomaly-detection
+!git clone https://github.com/chavaliadi/ecg-anamoly.git
+%cd ecg-anamoly
 !pip install -e .
 ```

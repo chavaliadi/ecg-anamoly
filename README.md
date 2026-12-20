@@ -105,8 +105,8 @@ ecg-anomaly-detection/
 ### Local Python Environment
 ```bash
 # 1. Clone the repository
-git clone https://github.com/<your-username>/ecg-anomaly-detection.git
-cd ecg-anomaly-detection
+git clone https://github.com/chavaliadi/ecg-anamoly.git
+cd ecg-anamoly
 
 # 2. Create and activate a virtual environment
 python3 -m venv .venv
