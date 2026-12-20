@@ -100,7 +100,9 @@ class TestPerClassReport:
             per_class_report(["N"], ["N"], labels=("N", "N"))
 
     def test_all_n_predictor_on_ds2_reference_counts(self):
-        # Reference: Table 1, BioMedical Engineering Online 2014, 13:90 (total = 49,711 beats)
+        # Source: BioMedical Engineering Online 2014, 13:90, Table 1
+        # (doi 10.1186/1475-925X-13-90); DS2 total = 49,711 beats.
+        # Note: published papers differ by a few beats depending on first-beat and non-beat handling.
         ds2_counts = {
             "N": 44258,
             "S": 1837,

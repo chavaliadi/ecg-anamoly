@@ -31,7 +31,9 @@ def per_class_report(
 
     Predictions outside ``labels`` count as wrong: they reduce overall accuracy
     and hurt the true class's recall (tracked via true-label support), without
-    adding a false positive to any column in the confusion matrix.
+    adding a false positive to any column in the confusion matrix. Consequently,
+    confusion-matrix rows may sum to less than ``"support"`` when predictions
+    fall outside ``labels``.
 
     Args:
         y_true: Sequence of ground-truth class labels (all must be in ``labels``).
