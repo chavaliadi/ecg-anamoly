@@ -1,4 +1,4 @@
-"""Stub tests for evaluation metrics (intentionally failing until implemented)."""
+"""Unit tests for evaluation metrics."""
 
 import numpy as np
 import pytest
@@ -29,6 +29,9 @@ class TestPerClassReport:
         assert report["accuracy"] == pytest.approx(expected_acc)
         assert report["macro_f1"] == pytest.approx(expected_macro_f1)
         assert report["macro_f1_no_q"] == pytest.approx(expected_macro_f1_no_q)
+        assert report["labels"] == labels
+        expected_cm = sklearn_metrics.confusion_matrix(y_true, y_pred, labels=labels)
+        assert report["confusion_matrix"] == expected_cm.tolist()
 
         for idx, label in enumerate(labels):
             entry = report["per_class"][label]
@@ -36,6 +39,65 @@ class TestPerClassReport:
             assert entry["recall"] == pytest.approx(float(r[idx]))
             assert entry["f1"] == pytest.approx(float(f1[idx]))
             assert entry["support"] == int(sup[idx])
+
+    def test_prediction_outside_labels_counts_wrong_without_adding_fp(self):
+        y_true = ["N", "N", "S", "V"]
+        y_pred = ["N", "UNKNOWN", "S", "N"]
+        labels = ("N", "S", "V")
+
+        report = per_class_report(y_true, y_pred, labels=labels)
+
+        # 2 of 4 correct overall
+        assert report["accuracy"] == pytest.approx(0.5)
+        # "N" true=2: 1 TP, 1 UNKNOWN (not in cm); pred="N" is (N,N) and (V,N) -> prec=1/2, rec=1/2
+        assert report["per_class"]["N"]["support"] == 2
+        assert report["per_class"]["N"]["precision"] == pytest.approx(0.5)
+        assert report["per_class"]["N"]["recall"] == pytest.approx(0.5)
+        assert report["per_class"]["S"]["precision"] == pytest.approx(1.0)
+        assert report["per_class"]["S"]["recall"] == pytest.approx(1.0)
+        assert report["per_class"]["V"]["precision"] == pytest.approx(0.0)
+        assert report["per_class"]["V"]["recall"] == pytest.approx(0.0)
+        # Confusion matrix excludes the "UNKNOWN" column completely
+        assert report["confusion_matrix"] == [
+            [1, 0, 0],
+            [0, 1, 0],
+            [1, 0, 0],
+        ]
+        assert report["macro_f1_no_q"] is None
+
+    def test_class_absent_from_y_true_and_class_never_predicted(self):
+        y_true = ["N", "N", "S"]
+        y_pred = ["N", "V", "N"]
+        labels = ("N", "S", "V")
+
+        report = per_class_report(y_true, y_pred, labels=labels)
+
+        # "V" absent from y_true (support=0, predicted once -> all 0.0)
+        assert report["per_class"]["V"] == {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0,
+        }
+        # "S" never predicted (support=1, pred=0 -> all 0.0)
+        assert report["per_class"]["S"] == {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 1,
+        }
+
+    def test_raises_value_error_on_invalid_inputs(self):
+        with pytest.raises(ValueError, match="non-empty"):
+            per_class_report([], [], labels=AAMI_CLASSES)
+        with pytest.raises(ValueError, match="Length mismatch"):
+            per_class_report(["N", "S"], ["N"], labels=AAMI_CLASSES)
+        with pytest.raises(ValueError, match="not in labels"):
+            per_class_report(["N", "Z"], ["N", "N"], labels=AAMI_CLASSES)
+        with pytest.raises(ValueError, match="non-empty"):
+            per_class_report(["N"], ["N"], labels=())
+        with pytest.raises(ValueError, match="unique"):
+            per_class_report(["N"], ["N"], labels=("N", "N"))
 
     def test_all_n_predictor_on_ds2_reference_counts(self):
         # de Chazal et al. (2004) DS2 reference counts (total = 49,712 beats)
