@@ -100,14 +100,15 @@ class TestPerClassReport:
             per_class_report(["N"], ["N"], labels=("N", "N"))
 
     def test_all_n_predictor_on_ds2_reference_counts(self):
-        # de Chazal et al. (2004) DS2 reference counts (total = 49,712 beats)
+        # Reference: Table 1, BioMedical Engineering Online 2014, 13:90 (total = 49,711 beats)
         ds2_counts = {
-            "N": 44259,
+            "N": 44258,
             "S": 1837,
             "V": 3221,
             "F": 388,
             "Q": 7,
         }
+        assert sum(ds2_counts.values()) == 49711
         y_true = [label for label, count in ds2_counts.items() for _ in range(count)]
         y_pred = ["N"] * len(y_true)
 
