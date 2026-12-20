@@ -111,12 +111,20 @@ def validate_signal(
             f"Signal contains non-finite values (NaN: {nan_count}, Inf: {inf_count})."
         )
 
-    # 6. Check for flatline / constant signal
-    variance = float(np.var(arr))
-    min_var = limits.min_amplitude_variance if limits is not None else 1e-6
-    if variance < min_var or np.ptp(arr) == 0.0:
+    # 6. Check for flatline / constant / repeated-sample signal (scale-invariant)
+    max_abs = float(np.max(np.abs(arr)))
+    if max_abs == 0.0 or float(np.ptp(arr)) == 0.0:
         raise SignalValidationError(
-            f"Signal is constant or has negligible variance ({variance:.2e} < {min_var:.2e}). "
+            "Signal is constant or has negligible variance (ptp=0.0). "
+            "Flatline / disconnected lead detected."
+        )
+    # Normalize by max magnitude to avoid overflow/underflow across unit scales (V, mV, uV, ADC)
+    rel_std = float(np.std(arr / max_abs))
+    min_rel_std = limits.min_relative_std if limits is not None else 1e-9
+    if rel_std < min_rel_std:
+        raise SignalValidationError(
+            f"Signal is constant or has negligible variance "
+            f"(relative std {rel_std:.2e} < {min_rel_std:.2e}). "
             "Flatline / disconnected lead detected."
         )
 
@@ -128,7 +136,7 @@ def validate_signal(
                 f"Signal duration ({duration_sec:.2f}s) is shorter than minimum allowed "
                 f"({limits.min_duration_sec:.2f}s)."
             )
-        if duration_sec > limits.max_duration_sec:
+        if limits.max_duration_sec is not None and duration_sec > limits.max_duration_sec:
             raise SignalValidationError(
                 f"Signal duration ({duration_sec:.2f}s) exceeds maximum allowed "
                 f"({limits.max_duration_sec:.2f}s)."
