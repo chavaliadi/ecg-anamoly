@@ -38,6 +38,15 @@ class TestMitdbLoader:
 
         assert "wfdb" not in sys.modules
 
+    def test_raises_clear_import_error_when_wfdb_missing(self, monkeypatch):
+        # Setting sys.modules["wfdb"] = None forces ImportError even if wfdb is installed.
+        monkeypatch.setitem(sys.modules, "wfdb", None)
+        with pytest.raises(
+            ImportError,
+            match=r"wfdb is required for load_record\(\)\. Install with: pip install -e '\.\[research\]'",
+        ):
+            mitdb.load_record(100)
+
     def test_selects_mlii_by_name_not_position(self, monkeypatch):
         ch0 = np.array([1.0, 2.0, 3.0, 4.0], dtype=np.float64)
         ch1_mlii = np.array([0.1, 0.5, -0.2, 0.3], dtype=np.float64)

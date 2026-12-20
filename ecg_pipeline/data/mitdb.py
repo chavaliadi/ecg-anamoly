@@ -36,10 +36,16 @@ def load_record(
             - symbols: List of raw annotation symbol strings.
 
     Raises:
+        ImportError: If `wfdb` is not installed.
         ValueError: If `'MLII'` channel is missing, `fs != 360`, or signal data
             is unavailable.
     """
-    import wfdb  # Lazy import: keep module importable without [research] extras
+    try:
+        import wfdb  # type: ignore[import-not-found]  # Lazy import: keep module importable without [research] extras
+    except ImportError as exc:
+        raise ImportError(
+            "wfdb is required for load_record(). Install with: pip install -e '.[research]'"
+        ) from exc
 
     rec_name = str(record_id).strip()
     if data_dir is not None:
