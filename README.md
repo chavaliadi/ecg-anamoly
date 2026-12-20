@@ -87,7 +87,7 @@ ecg-anomaly-detection/
 │
 ├── docs/                              # System documentation
 │   ├── architecture.md                # Frozen system architecture
-│   ├── decisions.md                   # Approved architecture decisions (AD-01 to AD-09)
+│   ├── decisions.md                   # Approved architecture decisions (AD-01 to AD-11)
 │   └── research-boundaries.md         # Separation of architecture vs. research
 │
 ├── pyproject.toml                     # Package definition for ecg_pipeline

@@ -31,10 +31,11 @@ This document records the formally approved architecture decisions governing the
 ---
 
 ## AD-04 — Leakage Prevention Protocol
-* **Status:** APPROVED & FROZEN
+* **Status:** APPROVED & AMENDED (Phase 2)
 * **Context:** ECG signals exhibit strong patient-specific morphological signatures. Randomly splitting individual beats between train and test sets causes massive data leakage and artificially inflated accuracy.
-* **Decision:** Model evaluation must use an inter-patient (record-independent) protocol (such as the standard AAMI DS1/DS2 split). Beats from the same patient or recording must never appear in both training and test sets.
-* **Rationale:** Guarantees that evaluation reflects real-world generalization to unseen individuals.
+* **Decision:** Model evaluation must use an inter-patient (record-independent) protocol. On MIT-BIH Arrhythmia Database, we use the **de Chazal et al. (2004)** DS1 (train, 22 records) / DS2 (test, 22 records) split. Beat classes are defined separately by **AAMI EC57** (see AD-10) — de Chazal et al. defines the DS1/DS2 partition, not AAMI EC57. The 4 paced records **`102, 104, 107, 217`** are excluded from both DS1 and DS2 per AAMI EC57 / de Chazal et al. (2004). Beats from the same patient or recording must never appear in both training and test sets.
+* **Rationale:** Guarantees that evaluation reflects real-world generalization to unseen individuals and enables direct comparison with published inter-patient benchmarks.
+* **Reference:** de Chazal, O'Dwyer, & Reilly (2004), *IEEE Trans. Biomed. Eng.* 51(7):1196–1206; ANSI/AAMI EC57:1998/(R)2008.
 
 ---
 
@@ -46,11 +47,11 @@ This document records the formally approved architecture decisions governing the
 
 ---
 
-## AD-06 — Multiclass-Ready Pipeline Architecture
-* **Status:** APPROVED & FROZEN
-* **Context:** Arrhythmias span multiple cardiac classes, but binary classification is simpler for initial end-to-end validation.
-* **Decision:** Pipeline data contracts, feature matrices, and evaluation interfaces must support $K \ge 2$ classes. The initial experimental benchmark may target binary classification (e.g. Normal vs. Ectopic) once class distributions are empirically verified.
-* **Rationale:** Prevents costly architectural rewrites when expanding to 5-class AAMI categorization in V2.
+## AD-06 — 5-Class AAMI Primary Target
+* **Status:** APPROVED & AMENDED (Phase 2)
+* **Context:** Arrhythmias span clinically distinct heartbeat superclasses. Training or storing only binary labels discards diagnostic nuance and forces rework when evaluating against standard benchmarks.
+* **Decision:** The **5-class AAMI EC57 heartbeat taxonomy (`N, S, V, F, Q`)** is the primary label representation throughout data loading, pipeline contracts, feature matrices, and evaluation interfaces. Any binary formulation (e.g., Normal `N` vs. Non-Normal `{S, V, F, Q}`) is strictly a **derived view** computed from the 5-class labels and must never replace them as the source of truth.
+* **Rationale:** Preserves comparability with AAMI EC57 / de Chazal et al. (2004) literature while allowing binary summaries to be derived deterministically at evaluation or presentation time.
 
 ---
 
@@ -77,3 +78,34 @@ This document records the formally approved architecture decisions governing the
 * **Context:** Serialized `.joblib` model binaries alone lack contextual tracking of pipeline compatibility.
 * **Decision:** Model artifacts must be accompanied by `metadata.json`, `feature_schema.json`, and `dsp_config.json`. The backend validates these files at startup and aborts if files are missing or checksums fail.
 * **Rationale:** Eliminates deployment ambiguity and guarantees full experimental provenance.
+
+---
+
+## AD-10 — AAMI EC57 Label Mapping
+* **Status:** APPROVED (Phase 2)
+* **Context:** MIT-BIH `.atr` annotations contain both beat symbols and non-beat auxiliary annotations (rhythm changes, signal quality flags, noise markers). An explicit, versioned mapping prevents ad-hoc relabeling across notebooks and tests.
+* **Decision:** Map MIT-BIH beat annotation symbols to the 5 AAMI EC57 superclasses via `ecg_pipeline.data.aami.symbol_to_aami`:
+
+  | AAMI Class | Description | MIT-BIH `.atr` Symbols |
+  |---|---|---|
+  | `N` | Normal / bundle branch block / escape beats | `N`, `L`, `R`, `e`, `j` |
+  | `S` | Supraventricular ectopic beats | `A`, `a`, `J`, `S` |
+  | `V` | Ventricular ectopic beats | `V`, `E` |
+  | `F` | Fusion beats | `F` |
+  | `Q` | Unknown / paced / unclassifiable beats | `/`, `f`, `Q` |
+  | `None` | Non-beat annotations (excluded) | `+`, `~`, `|`, `"`, `x`, `[`, `]`, `!`, and other non-beat markers |
+
+* **Rationale:** Standardizes label handling across MIT-BIH and cross-database compatibility checks (e.g., INCART, SVDB) while cleanly excluding non-beat annotations.
+
+---
+
+## AD-11 — Evaluation Protocol & Metrics
+* **Status:** APPROVED (Phase 2)
+* **Context:** Severe class imbalance in MIT-BIH DS2 (~89% `N`, very few `F`, and single-digit `Q` after excluding paced records) makes overall accuracy misleading. An all-`N` predictor achieves ~0.890 accuracy while missing every arrhythmia.
+* **Decision:** All experiments evaluated on DS2 (trained strictly on DS1, no beat-level random splits) must report:
+  1. **Per-class Precision, Recall (Sensitivity), F1, and Support** for all 5 AAMI classes (`N`, `S`, `V`, `F`, `Q`).
+  2. **Macro-F1 over all 5 classes** (`N, S, V, F, Q`) for full reporting completeness.
+  3. **Headline Macro-F1 over the 4 non-`Q` classes** (`N, S, V, F`) as the primary summary metric.
+  4. **Explicit `Q` caveat:** Class `Q` is always reported, but explicitly flagged as **statistically meaningless** due to its tiny support in DS2 after excluding records `102, 104, 107, 217`.
+  5. **Reference baselines:** Compare against naive baselines (all-`N` majority predictor and RR-interval threshold rule).
+* **Rationale:** Prevents accuracy-driven blind spots and ensures honest, statistically grounded comparison across models and iterations.

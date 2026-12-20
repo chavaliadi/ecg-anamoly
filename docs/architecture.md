@@ -91,7 +91,7 @@ Prediction Output & Analysis Summary
 
 | Component | Technology | Rationale |
 |---|---|---|
-| **Core Package** | Python 3.10+, NumPy, SciPy, Pydantic | Minimal, high-performance numerical and DSP operations. |
+| **Core Package** | Python 3.10+, NumPy, SciPy | Minimal, high-performance numerical and DSP operations. |
 | **Research / Training** | Google Colab, WFDB, scikit-learn | Offloads heavy computation; official PhysioNet library. |
 | **Backend API** | FastAPI, Uvicorn | High-performance async REST service with native Pydantic validation. |
 | **Frontend UI** | React 18, Vite | Component-based, instant HMR, responsive charting. |
