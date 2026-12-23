@@ -109,3 +109,35 @@ This document records the formally approved architecture decisions governing the
   4. **Explicit `Q` caveat:** Class `Q` is always reported, but explicitly flagged as **statistically meaningless** due to its tiny support in DS2 after excluding records `102, 104, 107, 217`.
   5. **Reference baselines:** Compare against naive baselines (all-`N` majority predictor and RR-interval threshold rule).
 * **Rationale:** Prevents accuracy-driven blind spots and ensures honest, statistically grounded comparison across models and iterations.
+
+---
+
+## AD-12 — Phase 2 Evidence
+* **Status:** RECORDED (Phase 2 — pending second-DB decision)
+* **Context:** Records the empirical outputs of Phase 2 dataset exploration and naive baseline benchmarking on MIT-BIH (excluding paced records `102, 104, 107, 217`).
+* **Evidence & Decisions:**
+  1. **Data loading & annotation audit:** All 44 non-paced MIT-BIH records load cleanly; `fs=360` Hz on all 44 records; channel chosen strictly by name `MLII`; `0` unknown symbols; `2,991` known non-beat annotations excluded.
+  2. **Observed AAMI counts (reproduced by this pipeline):**
+
+     | Split | `N` | `S` | `V` | `F` | `Q` | Total |
+     |---|---:|---:|---:|---:|---:|---:|
+     | `DS1` | 45,866 | 944 | 3,788 | 415 | 8 | 51,021 |
+     | `DS2` | 44,259 | 1,837 | 3,221 | 388 | 7 | 49,712 |
+
+     Differences vs the *BioMedical Engineering Online* 2014, 13:90 Table 1 variant (`doi 10.1186/1475-925X-13-90`) are `<=2` beats per class.
+  3. **`S`-beat concentration on `DS2`:** `4` of `22` records hold `92.3%` of `S` beats; record `232` alone holds `1,382` of `1,837` (`75.2%`).
+     * **Policy:** Report `S` metrics **with and without record `232`**, and **per record**.
+  4. **Baselines on `DS2` (ground-truth beat positions, untuned defaults):**
+
+     | Baseline | Accuracy | Macro-F1 (5-class) | Macro-F1 (`N/S/V/F`) |
+     |---|---:|---:|---:|
+     | All-`N` | 0.8903 | 0.1884 | 0.2355 |
+     | RR-threshold | 0.9190 | 0.3620 | 0.4525 |
+
+     RR-threshold per-class F1 on `DS2`: `N` `0.9595`, `S` `0.1391`, `V` `0.7113`, `F` `0`, `Q` `0` (`Q` support `7`). **Phase 5 must beat the RR-threshold baseline.**
+  5. **Headline metric:** Macro-F1 over `N/S/V/F`; 5-class macro-F1 also reported; `Q` flagged as statistically meaningless.
+  6. **Second-DB status (PROVISIONAL):**
+     * `INCART` (`257 Hz`, 12 leads incl. `II`) preferred.
+     * `SVDB` (`128 Hz`, leads `ECG1`/`ECG2`, lead identity unknown, upsampling confound) considered only as a secondary `S`-class check.
+     * Final decision pending full-scan counts.
+  7. **Tuning boundary:** Baseline hyperparameters are untuned; any tuning uses `DS1` only.

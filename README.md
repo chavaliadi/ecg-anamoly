@@ -87,7 +87,7 @@ ecg-anomaly-detection/
 │
 ├── docs/                              # System documentation
 │   ├── architecture.md                # Frozen system architecture
-│   ├── decisions.md                   # Approved architecture decisions (AD-01 to AD-11)
+│   ├── decisions.md                   # Approved architecture decisions (AD-01 to AD-12)
 │   └── research-boundaries.md         # Separation of architecture vs. research
 │
 ├── pyproject.toml                     # Package definition for ecg_pipeline
@@ -129,7 +129,7 @@ pytest
 | Phase | Description | Status |
 |---|---|---|
 | **Phase 1: Project Foundation** | Repository structure, installable `ecg_pipeline` package, generic validation, safe CSV/array ingestion, abstract research interfaces, automated test suite, and documentation. | **COMPLETE** |
-| **Phase 2: Dataset Exploration** | MIT-BIH dataset inspection, annotation and label exploration, dataset structure analysis, and evaluation protocol validation. | *Next* |
+| **Phase 2: Dataset Exploration** | MIT-BIH dataset inspection, annotation and label exploration, dataset structure analysis, and evaluation protocol validation. | *Pending second-DB decision* |
 | **Phase 3: DSP Preprocessing & Peak Detection** | Signal preprocessing, filter response evaluation, candidate R-peak detector benchmarking, and beat segmentation validation. | *Pending* |
 | **Phase 4: Feature Engineering** | Candidate feature extraction (temporal, morphological, spectral), feature correlation analysis, and feature schema locking. | *Pending* |
 | **Phase 5: Baseline Classical ML** | Baseline classical ML training, inter-patient benchmark evaluation, and artifact export. | *Pending* |
