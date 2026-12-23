@@ -113,8 +113,8 @@ This document records the formally approved architecture decisions governing the
 ---
 
 ## AD-12 — Phase 2 Evidence
-* **Status:** RECORDED (Phase 2 — pending second-DB decision)
-* **Context:** Records the empirical outputs of Phase 2 dataset exploration and naive baseline benchmarking on MIT-BIH (excluding paced records `102, 104, 107, 217`).
+* **Status:** APPROVED & COMPLETE (Phase 2)
+* **Context:** Records the empirical outputs of Phase 2 dataset exploration, concentration analysis, cross-database compatibility scan, and naive baseline benchmarking on MIT-BIH (excluding paced records `102, 104, 107, 217`).
 * **Evidence & Decisions:**
   1. **Data loading & annotation audit:** All 44 non-paced MIT-BIH records load cleanly; `fs=360` Hz on all 44 records; channel chosen strictly by name `MLII`; `0` unknown symbols; `2,991` known non-beat annotations excluded.
   2. **Observed AAMI counts (reproduced by this pipeline):**
@@ -125,9 +125,19 @@ This document records the formally approved architecture decisions governing the
      | `DS2` | 44,259 | 1,837 | 3,221 | 388 | 7 | 49,712 |
 
      Differences vs the *BioMedical Engineering Online* 2014, 13:90 Table 1 variant (`doi 10.1186/1475-925X-13-90`) are `<=2` beats per class.
-  3. **`S`-beat concentration on `DS2`:** `4` of `22` records hold `92.3%` of `S` beats; record `232` alone holds `1,382` of `1,837` (`75.2%`).
-     * **Policy:** Report `S` metrics **with and without record `232`**, and **per record**.
-  4. **Baselines on `DS2` (ground-truth beat positions, untuned defaults):**
+  3. **Class concentration (records holding `>=90%` of each class):**
+
+     | Split | `S` | `V` | `F` |
+     |---|---|---|---|
+     | `DS1` | `6/22` (record `209` = `40.6%`) | `8/22` | `2/22` (record `208` = `89.9%`) |
+     | `DS2` | `4/22` (`92.3%`; record `232` = `1,382/1,837`, `75.2%`) | `7/22` | `1/22` (record `213` = `93.3%`) |
+
+  4. **Reporting & uncertainty policy:**
+     * `F` and `Q` are flagged as single-patient / tiny-support evidence in every results table.
+     * `S` is reported **overall**, **without record `232`**, and **per record**.
+     * `V` is the primary trustworthy per-class metric.
+     * Phase 5 uncertainty is estimated by **bootstrapping over RECORDS, not beats**.
+  5. **Baselines on `DS2` (ground-truth beat positions, untuned defaults):**
 
      | Baseline | Accuracy | Macro-F1 (5-class) | Macro-F1 (`N/S/V/F`) |
      |---|---:|---:|---:|
@@ -135,9 +145,13 @@ This document records the formally approved architecture decisions governing the
      | RR-threshold | 0.9190 | 0.3620 | 0.4525 |
 
      RR-threshold per-class F1 on `DS2`: `N` `0.9595`, `S` `0.1391`, `V` `0.7113`, `F` `0`, `Q` `0` (`Q` support `7`). **Phase 5 must beat the RR-threshold baseline.**
-  5. **Headline metric:** Macro-F1 over `N/S/V/F`; 5-class macro-F1 also reported; `Q` flagged as statistically meaningless.
-  6. **Second-DB status (PROVISIONAL):**
-     * `INCART` (`257 Hz`, 12 leads incl. `II`) preferred.
-     * `SVDB` (`128 Hz`, leads `ECG1`/`ECG2`, lead identity unknown, upsampling confound) considered only as a secondary `S`-class check.
-     * Final decision pending full-scan counts.
-  7. **Tuning boundary:** Baseline hyperparameters are untuned; any tuning uses `DS1` only.
+  6. **Headline metric:** Macro-F1 over `N/S/V/F`; 5-class macro-F1 also reported; `Q` flagged as statistically meaningless.
+  7. **Second-DB decision (DECIDED):**
+     * **Pre-registered selection rule (set before seeing full-scan data):** `INCART` primary if lead `II` is present in `>=90%` of records, `>=99%` AAMI-mappable, `>=5,000` `V` beats, and `>=300` `S` beats across `>=5` records.
+     * **`INCART` (`incartdb`) — PRIMARY:** `75` records, `fs=257` Hz, 12 leads incl. `II`, `99.97%` AAMI-mappable (`175,874` mapped; `12` known non-beat; `33` unknown: `B`, `n`); `N=153,676`, `S=1,960`, `V=20,013`, `F=219`, `Q=6`; `8` records hold `90%` of `S`.
+     * **`SVDB` (`svdb`) — SECONDARY (`S`-class stress test only):** `78` records, `fs=128` Hz, leads `ECG1`/`ECG2` (identity unverified), `98.25%` AAMI-mappable; `N=162,339`, `S=12,198`, `V=9,943`, `F=23`, `Q=79`; `35` records hold `90%` of `S`. Caveats: `128 Hz` upsampling confound, unverified lead identity.
+     * **Peak-detection benchmark caveat:** `INCART` beat positions come from an automatic algorithm over all 12 leads and are not manually corrected (PhysioNet README); use **MIT-BIH** as the primary peak-detection benchmark.
+  8. **Tuning boundary:** Baseline hyperparameters are untuned; any tuning uses `DS1` only.
+  9. **Artifacts:**
+     * `colab/experiments/phase2/phase2_results.txt`
+     * `colab/experiments/phase2/per_record_class.csv`
