@@ -157,3 +157,29 @@ pytest
   * Classical ML training, evaluation, and artifact export (Phase 5)
   * FastAPI prediction endpoints (Phase 6)
   * React dashboard components (Phase 7)
+
+---
+
+## 6. Phase 2 Results & Findings
+
+All numbers below come from [docs/decisions.md](docs/decisions.md) (**AD-12**), evaluated strictly on the inter-patient MIT-BIH **DS2** split (`49,712` beats across 22 records; paced records `102, 104, 107, 217` excluded).
+
+### DS2 Naive Baselines (Ground-Truth Beat Positions, Untuned)
+
+| Baseline | Accuracy | Macro-F1 (5-class) | Macro-F1 (`N/S/V/F`) | `N` F1 | `S` F1 | `V` F1 | `F` F1 | `Q` F1 (`support=7`) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **All-`N` majority** | `0.8903` | `0.1884` | `0.2355` | — | — | — | — | — |
+| **RR-threshold** | `0.9190` | `0.3620` | `0.4525` | `0.9595` | `0.1391` | `0.7113` | `0.0` | `0.0` |
+
+*Per AD-11/AD-12, headline metric is macro-F1 over `N/S/V/F`; 5-class macro-F1 is also reported and `Q` is flagged as statistically meaningless due to tiny support (`7` beats in DS2).*
+
+### What Failed and Why
+
+* **Severe `S`-class concentration in DS2:** `4` of `22` records hold `92.3%` of all `S` beats, and record `232` alone holds `75.2%` (`1,382` of `1,837`). Aggregate `S` scores therefore reflect one patient more than population generalization; per AD-12, `S` metrics are reported overall, without record `232`, and per record.
+* **`F`-class is effectively one patient per split:** `DS1` record `208` accounts for `89.9%` of `F` beats and `DS2` record `213` accounts for `93.3%`, making `F` evidence single-patient-dominated in both splits.
+* **RR intervals alone cannot detect `F`:** Fusion (`F`) beats combine ventricular and normal depolarization morphology and cannot be separated from RR timing alone — it is a morphology problem.
+
+### Modeling Status
+
+* **No deep learning yet.** Classical baselines are built first by design (**AD-05**).
+* A **PyTorch 1D-CNN comparison** under the same inter-patient (`DS1`/`DS2`) protocol is **PLANNED**, not done.
