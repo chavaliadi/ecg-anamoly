@@ -1,8 +1,8 @@
 # ECG Anomaly Detection
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![Tests](https://img.shields.io/badge/tests-47%20passing-brightgreen.svg)]()
-[![Status](https://img.shields.io/badge/phase-1%20foundation-orange.svg)]()
+[![Tests](https://img.shields.io/badge/tests-155%20passing-brightgreen.svg)]()
+[![Status](https://img.shields.io/badge/phase-3%20code%20done-orange.svg)]()
 
 An end-to-end ECG signal processing and anomaly detection research prototype being developed in phases. The project combines Digital Signal Processing (DSP), feature engineering, machine learning, and interactive visualization.
 
@@ -129,8 +129,8 @@ pytest
 | Phase | Description | Status |
 |---|---|---|
 | **Phase 1: Project Foundation** | Repository structure, installable `ecg_pipeline` package, generic validation, safe CSV/array ingestion, abstract research interfaces, automated test suite, and documentation. | **COMPLETE** |
-| **Phase 2: Dataset Exploration** | MIT-BIH dataset inspection, AAMI label mapping, inter-patient splits, concentration analysis, baselines, and second-DB decision (`INCART` primary, `SVDB` secondary). Artifacts: [`phase2_results.txt`](colab/experiments/phase2/phase2_results.txt), [`per_record_class.csv`](colab/experiments/phase2/per_record_class.csv). | **COMPLETE** |
-| **Phase 3: DSP Preprocessing & Peak Detection** | Signal preprocessing, filter response evaluation, candidate R-peak detector benchmarking, and beat segmentation validation. | *Pending* |
+| **Phase 2: Dataset Exploration** | MIT-BIH dataset inspection, AAMI label mapping, inter-patient splits, concentration analysis, baselines, and second-DB decision (`INCART` primary, `SVDB` secondary). | **COMPLETE** |
+| **Phase 3: DSP Preprocessing & Peak Detection** | Zero-phase bandpass filter, `FindPeaksDetector`, `PanTompkinsDetector`, peak-matching metrics, beat segmentation, `DspConfig`, and Colab benchmark notebook. | *Code done, benchmark pending* |
 | **Phase 4: Feature Engineering** | Candidate feature extraction (temporal, morphological, spectral), feature correlation analysis, and feature schema locking. | *Pending* |
 | **Phase 5: Baseline Classical ML** | Baseline classical ML training, inter-patient benchmark evaluation, and artifact export. | *Pending* |
 | **Phase 6: Backend Service** | Stateless FastAPI endpoints (`/analyze`, `/health`) with startup artifact schema verification. | *Pending* |
@@ -139,19 +139,21 @@ pytest
 
 ### Current Status Summary
 
-* **Currently Implemented (Phase 1):**
+* **Currently Implemented (Phases 1–2 complete; Phase 3 code done):**
   * Core repository skeleton with clear environment boundaries
-  * Installable `ecg_pipeline` package (`pyproject.toml`)
-  * Generic signal and sampling rate validation (`ecg_pipeline.utils.validation`)
+  * Installable `ecg_pipeline` package (`pyproject.toml`, `[dev]` and `[research]` extras)
+  * Scale-invariant signal and sampling rate validation (`ecg_pipeline.utils.validation`, serving 600 s cap isolated from research defaults)
   * Safe, unambiguous CSV and array ingestion (`ecg_pipeline.utils.io`)
-  * Abstract research interfaces (`BaseRPeakDetector`, `BaseFeatureExtractor`)
-  * 47 unit and contract tests with 100% pass rate
-  * System architecture and research-boundary documentation (`docs/`)
+  * Inter-patient MIT-BIH splits (`ecg_pipeline.data.splits`), AAMI EC57 symbol mapping (`ecg_pipeline.data.aami`), lazy `wfdb` loader (`ecg_pipeline.data.mitdb`)
+  * Pure Python/NumPy evaluation metrics (`ecg_pipeline.eval.metrics`), naive RR-threshold baseline (`ecg_pipeline.eval.baselines`), and peak-matching metrics (`ecg_pipeline.eval.peaks`)
+  * Zero-phase Butterworth bandpass filter (`ecg_pipeline.dsp.filters`), `FindPeaksDetector` and `PanTompkinsDetector` (`ecg_pipeline.dsp.detectors`), beat segmentation (`ecg_pipeline.dsp.segmentation`), and strict JSON `DspConfig` (`ecg_pipeline.dsp.config`)
+  * Colab notebooks `01_data_exploration_and_labels.ipynb` and `02_dsp_and_peak_detection_benchmark.ipynb`
+  * 155 unit and contract tests passing
+  * System architecture, decision log (AD-01 to AD-12), and research-boundary documentation (`docs/`)
 
-* **Deferred to Future Phases (Not Yet Implemented):**
-  * Concrete ECG digital filtering algorithms
-  * Concrete R-peak detection algorithms
-  * Beat segmentation and feature calculation algorithms
-  * Model training and evaluation scripts
-  * FastAPI prediction endpoints
-  * React dashboard components
+* **Pending / Deferred to Future Phases:**
+  * Executing the Phase 3 Colab benchmark notebook (`02_dsp_and_peak_detection_benchmark.ipynb`) on MIT-BIH
+  * Feature extraction and schema locking (Phase 4)
+  * Classical ML training, evaluation, and artifact export (Phase 5)
+  * FastAPI prediction endpoints (Phase 6)
+  * React dashboard components (Phase 7)
